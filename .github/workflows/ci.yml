@@ -1,0 +1,75 @@
+name: CI
+
+on:
+  push:
+    branches: [main, master]
+  pull_request:
+    branches: [main, master]
+  schedule:
+    # Weekly Monday 06:00 UTC — catches newly published advisories even when
+    # no commits have landed.
+    - cron: "0 6 * * 1"
+
+permissions:
+  contents: read
+
+jobs:
+  audit:
+    name: pip-audit (transitive deps)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@v4
+        with:
+          enable-cache: true
+
+      - name: Resolve locked dependencies
+        run: uv sync --frozen
+
+      - name: Export locked requirements (runtime only, excluding the project itself)
+        run: uv export --frozen --no-dev --no-emit-project --format requirements-txt > requirements-ci.txt
+
+      - name: Audit dependency tree
+        run: uvx pip-audit --strict --requirement requirements-ci.txt
+
+  build-and-smoke:
+    name: build wheel + smoke-test install
+    runs-on: ubuntu-latest
+    needs: audit
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@v4
+        with:
+          enable-cache: true
+
+      - name: Compile sources
+        run: uv run python -m compileall -q decd/
+
+      - name: Build wheel + sdist
+        run: uv build
+
+      - name: Install built wheel in isolated venv
+        run: |
+          uv venv /tmp/smoke
+          uv pip install --python /tmp/smoke/bin/python dist/*.whl
+
+      - name: Smoke test — actions registered
+        run: |
+          /tmp/smoke/bin/python - <<'PY'
+          import decd
+          from decd.actions import registered_actions
+          actions = registered_actions()
+          assert len(actions) >= 20, f"expected >=20 actions, got {len(actions)}"
+          print(f"decd {decd.__version__}: {len(actions)} actions — {', '.join(actions)}")
+          PY
+
+      - name: Upload dist artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: dist
+          path: dist/*
+          retention-days: 7

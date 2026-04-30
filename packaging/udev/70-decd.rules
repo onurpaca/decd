@@ -1,0 +1,14 @@
+# Elgato Stream Deck devices — grant non-root access.
+#
+# decd talks to the device via USBDEVFS (/dev/bus/usb/BUS/DEV), so the `usb`
+# subsystem rule is the one that actually matters. The `hidraw` rule is kept
+# so other tools (python-elgato-streamdeck, StreamController, etc.) still
+# work alongside it if users have them installed.
+#
+# TAG+="uaccess" asks systemd-logind to grant an ACL to the currently
+# logged-in user on each hotplug — this is the preferred path on modern
+# distros. GROUP="plugdev" + MODE="0660" is the traditional fallback for
+# headless or multi-user setups.
+
+SUBSYSTEM=="usb", ATTRS{idVendor}=="0fd9", MODE="0660", GROUP="plugdev", TAG+="uaccess"
+SUBSYSTEM=="hidraw", ATTRS{idVendor}=="0fd9", MODE="0660", GROUP="plugdev", TAG+="uaccess"

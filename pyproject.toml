@@ -1,0 +1,74 @@
+[project]
+name = "decd"
+version = "0.1.0"
+description = "Linux daemon for Elgato Stream Deck devices. Config-driven, no GUI, no plugin system."
+readme = "README.md"
+license = { text = "MIT" }
+requires-python = ">=3.14"
+authors = [
+    { name = "Onur Paça", email = "onurpaca@gmail.com" },
+]
+keywords = [
+    "stream-deck",
+    "elgato",
+    "linux",
+    "daemon",
+    "hid",
+    "usb",
+    "home-assistant",
+]
+classifiers = [
+    "Development Status :: 4 - Beta",
+    "Environment :: Console",
+    "Environment :: No Input/Output (Daemon)",
+    "Intended Audience :: End Users/Desktop",
+    "License :: OSI Approved :: MIT License",
+    "Operating System :: POSIX :: Linux",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3 :: Only",
+    "Programming Language :: Python :: 3.14",
+    "Topic :: Home Automation",
+    "Topic :: System :: Hardware :: Hardware Drivers",
+    "Topic :: Utilities",
+]
+dependencies = [
+    "pyyaml",
+    "pillow",
+    "websockets",
+]
+
+[project.optional-dependencies]
+# Event-driven hotplug via the kernel uevent netlink socket. Without it,
+# decd falls back to periodic polling (works fine, just slightly less snappy).
+hotplug = ["pyudev>=0.24"]
+test = ["pytest>=8", "pytest-asyncio>=0.23"]
+
+[tool.pytest.ini_options]
+asyncio_mode = "auto"
+testpaths = ["tests"]
+
+[project.urls]
+Homepage = "https://github.com/onurpaca/decd"
+Repository = "https://github.com/onurpaca/decd"
+Issues = "https://github.com/onurpaca/decd/issues"
+
+[project.scripts]
+decd = "decd.cli:main"
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["decd"]
+
+[tool.hatch.build.targets.sdist]
+include = [
+    "decd/**",
+    "scripts/**",
+    "packaging/**",
+    "docs/**",
+    "README.md",
+    "LICENSE",
+    "pyproject.toml",
+]

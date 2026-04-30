@@ -1,0 +1,150 @@
+# decd example config — minimal but exercises the main features:
+# multi-page navigation, shell launcher, dial volume control, a clock
+# widget, and a Home Assistant binding with live state. Edit URLs and
+# entity_ids to match your setup.
+
+device:
+  brightness: 75
+
+sources:
+  - name: ha
+    type: home_assistant
+    url: "wss://homeassistant.local/api/websocket"
+    token_env: HA_TOKEN
+  # Generic WebSocket source — uncomment and adjust as needed.
+  # - name: events
+  #   type: websocket
+  #   url: "wss://broker.example.com/ws"
+  #   token_env: WS_TOKEN
+  #   auth: bearer            # bearer | header:<Name> | query:<param> | none
+  #   on_connect:
+  #     - {"type": "subscribe", "topic": "events/#"}
+
+pages:
+  - name: Home
+    id: home
+    brightness: 75
+
+    keys:
+      - position: [0, 0]
+        icon: icons/ha-logo.png
+        label: Lights
+        actions:
+          - type: folder
+            page: lights
+
+      - position: [1, 0]
+        icon: icons/ghostty.png
+        actions:
+          - type: shell
+            command: ghostty
+
+      - position: [2, 0]
+        icon: icons/browser-tabs/firefox.png
+        actions:
+          - type: cooldown
+            seconds: 1
+            key: firefox_launch
+            actions:
+              - type: shell
+                command: firefox
+
+      - position: [3, 0]
+        widget:
+          type: clock
+          refresh: 30s
+          format: "%H:%M"
+
+      - position: [0, 1]
+        widget: { type: cpu, refresh: 2s }
+
+      - position: [1, 1]
+        widget: { type: memory, refresh: 5s }
+
+      - position: [2, 1]
+        icon: icons/proxmox/pwr.png
+        actions:
+          - type: screenshot
+
+      - position: [3, 1]
+        icon: icons/proxmox/power-red.png
+        actions:
+          - type: system
+            action: lock
+
+    dials:
+      # Dial 0 — Volume: rotate ±5%, press toggles mute.
+      - index: 0
+        icon: icons/audio/vh.png
+        actions:
+          - type: volume
+            action: toggle
+        rotate_cw:
+          - type: volume
+            action: up
+            step: 5
+        rotate_ccw:
+          - type: volume
+            action: down
+            step: 5
+
+      # Dial 1 — Browser tabs: rotate switches tabs, press closes the
+      # current tab.
+      - index: 1
+        icon: icons/browser-tabs/firefox.png
+        actions:
+          - type: hotkey
+            keys: "ctrl+w"
+        rotate_cw:
+          - type: hotkey
+            keys: "ctrl+Tab"
+        rotate_ccw:
+          - type: hotkey
+            keys: "ctrl+shift+Tab"
+
+  - name: Lights
+    id: lights
+    brightness: 75
+
+    keys:
+      # Bound key: icon and label flip with HA state. Falls back to the
+      # static `icon:` / `label:` until the first state arrives.
+      - position: [0, 0]
+        icon: icons/ha/bulb.png
+        label: Office
+        bind:
+          source: ha
+          entity: light.office
+          states:
+            on:  { tint: "#ffcc55", bg_color: "#1a1208" }
+            off: { tint: "#333a44" }
+        actions:
+          - type: ha_toggle
+            entity_id: light.office
+
+      - position: [1, 0]
+        icon: icons/ha/bulb.png
+        label: Living
+        bind:
+          source: ha
+          entity: light.living_room
+          states:
+            on:  { tint: "#ffcc55", bg_color: "#1a1208" }
+            off: { tint: "#333a44" }
+        actions:
+          - type: ha_toggle
+            entity_id: light.living_room
+
+      - position: [2, 0]
+        icon: icons/ha/bulb.png
+        label: All Off
+        actions:
+          - type: ha_service
+            domain: light
+            service: turn_off
+            entity_id: all
+
+      - position: [3, 1]
+        icon: icons/proxmox/back-circle.png
+        actions:
+          - type: back
